@@ -1,0 +1,53 @@
+name: Proofshift release check
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/proofshift.yml
+      - proofshift-source.zip
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Test code and build the candidate package
+        run: |
+          unzip -q proofshift-source.zip -d project
+          cd project
+          npm test
+          bash tools/ci-release.sh build "$GITHUB_RUN_ID" "$RUNNER_TEMP/package"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: build-candidate
+          path: ${{ runner.temp }}/package/
+          retention-days: 7
+          if-no-files-found: error
+  release-check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: build-candidate
+          path: ${{ runner.temp }}/candidate
+      - name: Reject a truncated package, then release the verified artifact
+        run: |
+          unzip -q proofshift-source.zip -d project
+          cd project
+          bash tools/ci-release.sh gate "$GITHUB_RUN_ID" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/verified"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: verified-release
+          path: ${{ runner.temp }}/verified/*.tar
+          retention-days: 7
+          if-no-files-found: error
