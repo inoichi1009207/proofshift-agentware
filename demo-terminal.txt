@@ -1,0 +1,25 @@
+DEMO  Synthetic local CI intake. No deploy, network, or credentials.
+$ node src/cli.mjs --workspace <scratch> --watch
+  [live] intake → evidence checks → local handoff · cost $0
+  [live] checked manifest: release-104, 3 requested receipts
+  [live] unit: valid · Run, receipt ID and expected digest all match.
+  [live] integration: stale · Valid-looking receipt belongs to an earlier or different run.
+  [live] artifact: absent · No receipt at the requested filename.
+PROOFSHIFT  release-104  BLOCKED
+  handoff: out/handoff.json  trace: out/trace-dda128a7-7f24-4075-a5cd-a8f4e3f40dd4.ndjson
+  Published handoff is BLOCKED; old receipt cannot clear release-104.
+DEMO  Simulated CI producer drops two current matching fixture files.
+  [live] intake → evidence checks → local handoff · cost $0
+  [live] checked manifest: release-104, 3 requested receipts
+  [live] unit: valid · Run, receipt ID and expected digest all match.
+  [live] integration: valid · Run, receipt ID and expected digest all match.
+  [live] artifact: valid · Run, receipt ID and expected digest all match.
+PROOFSHIFT  release-104  READY
+  handoff: out/handoff.json  trace: out/trace-d6212b95-c876-4c65-b9fb-4e63af8c69d0.ndjson
+  Published handoff is READY; all three hashes now match.
+DEMO  Simulated operator activates the STOP file.
+  [live] intake → evidence checks → local handoff · cost $0
+  [live] stopped: STOP switch present.
+PROOFSHIFT  unknown  CANCELLED
+  handoff: out/handoff.json  trace: out/trace-3844979e-276c-4486-8db4-06594f008895.ndjson
+  Worker exited with 3; audit snapshots still reconstruct every decision.

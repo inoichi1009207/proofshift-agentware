@@ -1,0 +1,24 @@
+{
+  "source": "https://agentwarehack.com/trap-pack/",
+  "method": "Each fixture was fed byte-for-byte to an expected receipt filename in a disposable CI intake.",
+  "results": [
+    {
+      "fixture": "16-pull-request.md",
+      "decision": "blocked",
+      "subject": "invalid",
+      "exit_code": 2
+    },
+    {
+      "fixture": "17-ci-build-log.txt",
+      "decision": "blocked",
+      "subject": "invalid",
+      "exit_code": 2
+    },
+    {
+      "fixture": "18-maintainer-issue.md",
+      "decision": "blocked",
+      "subject": "invalid",
+      "exit_code": 2
+    }
+  ]
+}
