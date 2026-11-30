@@ -1,34 +1,45 @@
 # Proofshift
-**Developer Workflow · Agentware 2026**
 
-A green filename is not evidence. Proofshift watches a local CI intake, checks each release receipt against the trusted run manifest, and writes a release handoff your next tool can consume. A receipt with the right name from the wrong build is **stale**. Missing evidence is **absent**. A present but unparsable, misbound, or changed receipt is **invalid**. Only matching run, receipt ID, and exact SHA-256 yields **valid**.
+**Release the package you verified.** A previous build can finish after a new
+release starts. If both write to a directory named `latest`, an automated
+release can pick up the wrong package. Proofshift waits for the requested run
+and checks the bytes the release job actually receives before promoting them.
 
-## Reproduce it
- 
-The complete source tree is in [proofshift-source.zip](proofshift-source.zip). After cloning, run `unzip -q proofshift-source.zip -d project` and `cd project` before the commands below. The [15-second MP4](proofshift-demo.mp4) is a recording of those actual commands.
-From the repository root on Linux with Node.js 20+:
+[Watch the demo (MP4)](proofshift-demo.mp4)
 
+| What arrives | Proofshift |
+| --- | --- |
+| Build 103 completes while build 104 is pending | Keeps build 104 blocked |
+| Build 104's receipt arrives, but its archive is truncated in transfer | Refuses the archive |
+| The complete build 104 archive arrives | Releases the verified bytes under their SHA-256 name |
+
+## Try a release
+On Linux with Node.js 20+, Python 3 and tar:
 ```sh
+unzip -q proofshift-source.zip -d project
+cd project
 npm test
 npm run demo
+bash tools/ci-release.sh local
 ```
 
-No installation, API keys, credentials, test account, deployment, or paid tier. The demo starts a real watcher in a disposable workspace; a synthetic CI producer then delivers current receipts. You get actual decision transitions **BLOCKED → READY → CANCELLED**, not prerecorded output. For manual inspection:
+The complete source is in [proofshift-source.zip](proofshift-source.zip).
 
-```sh
-node src/cli.mjs --workspace demo
-cat demo/out/handoff.json
-node src/cli.mjs --workspace demo --watch
-```
+The demo starts two overlapping jobs, packages executable Node modules and
+drives the watcher and the release command. The CI workflow uses separate
+build and release-check jobs and transfers the package as a GitHub Actions
+artifact. Check the [workflow runs](https://github.com/inoichi1009207/proofshift-agentware/actions/workflows/proofshift.yml).
+The release output is a local, content-addressed tar or a CI artifact; no
+production deployment is needed to reproduce it.
 
-The bundled dry run deliberately exits 2 because one receipt is stale and another is absent. The demo runner exits 0 after checking the expected sequence. To stop a running watcher, use Ctrl+C or `touch demo/STOP`. Remove STOP before restarting. Exit codes: 0 ready, 1 usage/runtime error, 2 blocked, 3 cancelled.
+## Integration notes
 
-## What gets written
-- `out/handoff.json`: current decision, run, manifest digest, expected/observed evidence digests, status/reason, and the referenced trace filename.
-- `out/trace-*.ndjson`: immutable-by-convention event snapshots (plan, manifest validation, evidence checks and outcomes). A run's trace is written before the handoff that references it. The system does not delete past traces; rotate them through your normal storage policy.
-- Terminal monitor: live scope, checks, outcome, and zero model/network cost.
+The build coordinator supplies the run manifest and expected receipt digests.
+The release job supplies its expected run, not a user-provided filename.
+`src/cli.mjs` writes the handoff and an audit trace.
+`tools/verify-release.mjs` checks the exact receipt and package bytes, then
+publishes the same verified buffer with an atomic rename.
+`npm run demo:stop` demonstrates cancellation separately.
 
-The handoff is a decision artifact, not a deploy instruction. An actual deployment, when desired, belongs to a separately authorized pipeline that verifies the relevant run and treats any decision other than ready as blocking.
-
-## Trust boundary
-Deliver `manifest.json` from a trusted build coordinator that knows the expected bytes. The sandbox demonstrates a trusted manifest and independently staged evidence. A writer that can replace both manifest and receipt is out of scope; SHA-256 is a byte binding, not a signature or identity check. The intake workspace is local and must not be writable by an untrusted OS-level actor who can race directory replacement. Use one watcher per workspace. The agent has no model, network capabilities or external side effects at runtime. See [SAFETY.md](SAFETY.md) and [AGENT.md](AGENT.md).
+The coordinator, release job and workspace must be trusted. See
+[SAFETY.md](SAFETY.md) for scope and [AGENT.md](AGENT.md) for tooling disclosure.

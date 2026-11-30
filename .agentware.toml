@@ -1,0 +1,3 @@
+name = "Proofshift"
+track = "Developer Workflow"
+pitch = "Block stale CI output and release only the exact package verified for the requested build."
